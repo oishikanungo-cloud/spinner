@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Become King For 30 Seconds</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+
+    background:linear-gradient(135deg,#1b1b2f,#162447,#1f4068);
+    color:white;
+    overflow:hidden;
+    height:100vh;
+
+}
+
+#gameContainer{
+
+    width:100%;
+    height:100vh;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+
+}
+
+h1{
+
+    font-size:48px;
+    margin-bottom:10px;
+
+}
+
+#subtitle{
+
+    font-size:20px;
+    opacity:.8;
+    margin-bottom:30px;
+
+}
+
+#rankDisplay{
+
+    font-size:40px;
+    font-weight:bold;
+    color:gold;
+    margin-bottom:20px;
+
+}
+
+#powerDisplay{
+
+    font-size:26px;
+    margin-bottom:15px;
+
+}
+
+#timer{
+
+    font-size:26px;
+    margin-bottom:30px;
+    color:#00ffd5;
+
+}
+
+#clickButton{
+
+    width:250px;
+    height:250px;
+
+    border:none;
+    border-radius:50%;
+
+    font-size:28px;
+
+    background:gold;
+
+    cursor:pointer;
+
+    transition:.15s;
+
+    box-shadow:0 0 40px gold;
+
+}
+
+#clickButton:hover{
+
+    transform:scale(1.05);
+
+}
+
+#clickButton:active{
+
+    transform:scale(.95);
+
+}
+
+#progressContainer{
+
+    width:600px;
+    height:35px;
+
+    background:#333;
+
+    border-radius:20px;
+
+    overflow:hidden;
+
+    margin-top:40px;
+
+}
+
+#progressBar{
+
+    width:0%;
+
+    height:100%;
+
+    background:lime;
+
+    transition:.2s;
+
+}
+
+#message{
+
+    margin-top:25px;
+    font-size:24px;
+    min-height:40px;
+
+}
+
+#floatingTexts{
+
+    position:absolute;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    overflow:hidden;
+
+}
+
+.floating{
+
+    position:absolute;
+
+    font-size:28px;
+
+    color:gold;
+
+    animation:floatUp 1s linear forwards;
+
+}
+
+@keyframes floatUp{
+
+0%{
+
+opacity:1;
+transform:translateY(0);
+
+}
+
+100%{
+
+opacity:0;
+transform:translateY(-120px);
+
+}
+
+}
+
+#leaderboard{
+
+position:absolute;
+right:20px;
+top:20px;
+
+width:260px;
+
+background:rgba(255,255,255,.1);
+
+padding:20px;
+
+border-radius:15px;
+
+}
+
+#leaderboard h2{
+
+margin-bottom:15px;
+
+}
+
+.leaderEntry{
+
+margin:8px 0;
+
+}
+
+#leftPanel{
+
+position:absolute;
+
+left:20px;
+top:20px;
+
+width:260px;
+
+background:rgba(255,255,255,.1);
+
+padding:20px;
+
+border-radius:15px;
+
+}
+
+.stat{
+
+margin:8px 0;
+
+}
+
+#overthrowScreen{
+
+position:absolute;
+
+width:100%;
+height:100%;
+
+display:none;
+
+justify-content:center;
+align-items:center;
+flex-direction:column;
+
+background:black;
+
+font-size:60px;
+
+z-index:100;
+
+}
+
+#restart{
+
+margin-top:30px;
+
+padding:20px 45px;
+
+font-size:28px;
+
+cursor:pointer;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="gameContainer">
+
+<h1>👑 Become King For 30 Seconds 👑</h1>
+
+<div id="subtitle">
+Click as fast as possible to gain power!
+</div>
+
+<div id="rankDisplay">
+Citizen
+</div>
+
+<div id="powerDisplay">
+Power: 0
+</div>
+
+<div id="timer">
+30
+</div>
+
+<button id="clickButton">
+CLICK
+</button>
+
+<div id="progressContainer">
+
+<div id="progressBar"></div>
+
+</div>
+
+<div id="message">
+
+Begin your rise...
+
+</div>
+
+</div>
+
+<div id="floatingTexts"></div>
+
+<div id="leaderboard">
+
+<h2>Titles</h2>
+
+<div class="leaderEntry">Citizen</div>
+<div class="leaderEntry">Villager</div>
+<div class="leaderEntry">Guard</div>
+<div class="leaderEntry">Knight</div>
+<div class="leaderEntry">Mayor</div>
+<div class="leaderEntry">Duke</div>
+<div class="leaderEntry">King</div>
+<div class="leaderEntry">Emperor</div>
+<div class="leaderEntry">Supreme Potato Overlord</div>
+
+</div>
+
+<div id="leftPanel">
+
+<h2>Statistics</h2>
+
+<div class="stat" id="clicks">
+Clicks: 0
+</div>
+
+<div class="stat" id="cps">
+Clicks/sec: 0
+</div>
+
+<div class="stat" id="highest">
+Highest Rank: Citizen
+</div>
+
+</div>
+
+<div id="overthrowScreen">
+
+<div id="gameOverText">
+
+YOU HAVE BEEN OVERTHROWN!
+
+</div>
+
+<button id="restart">
+
+Play Again
+
+</button>
+
+</div>
+
+<script>
+
+let power = 0;
+
+let clicks = 0;
+
+let timer = 30;
+
+let highestRank = "Citizen";
+
+let gameRunning = true;
+
+let clickHistory = [];
+
+const rankDisplay =
+document.getElementById("rankDisplay");
+
+const powerDisplay =
+document.getElementById("powerDisplay");
+
+const timerDisplay =
+document.getElementById("timer");
+
+const clickButton =
+document.getElementById("clickButton");
+
+const progressBar =
+document.getElementById("progressBar");
+
+const message =
+document.getElementById("message");
+
+const floatingTexts =
+document.getElementById("floatingTexts");
+
+const overthrowScreen =
+document.getElementById("overthrowScreen");
+
+const restart =
+document.getElementById("restart");
+
+const clicksStat =
+document.getElementById("clicks");
+
+const cpsStat =
+document.getElementById("cps");
+
+const highestStat =
+document.getElementById("highest");
+
+const ranks = [
+
+{
+name:"Citizen",
+need:0
+},
+
+{
+name:"Villager",
+need:25
+},
+
+{
+name:"Guard",
+need:75
+},
+
+{
+name:"Knight",
+need:150
+},
+
+{
+name:"Mayor",
+need:300
+},
+
+{
+name:"Duke",
+need:500
+},
+
+{
+name:"King",
+need:900
+},
+
+{
+name:"Emperor",
+need:1500
+},
+
+{
+name:"Supreme Potato Overlord",
+need:2500
+}
+
+];
+
+function createFloatingText(text){
+
+const div = document.createElement("div");
+
+div.className = "floating";
+
+div.innerText = text;
+
+div.style.left =
+Math.random()*window.innerWidth+"px";
+
+div.style.top =
+(Math.random()*window.innerHeight)+"px";
+
+floatingTexts.appendChild(div);
+
+setTimeout(()=>{
+
+div.remove();
+
+},1000);
+
+}
+
+function updateRank(){
+
+for(let i=ranks.length-1;i>=0;i--){
+
+if(power>=ranks[i].need){
+
+rankDisplay.innerText = ranks[i].name;
+
+highestRank = ranks[i].name;
+
+highestStat.innerText =
+"Highest Rank: "+highestRank;
+
+break;
+
+}
+
+}
+
+}
+
+function updateProgress(){
+
+let percent =
+Math.min((power/2500)*100,100);
+
+progressBar.style.width =
+percent+"%";
+
+}
+
+function updateStats(){
+
+clicksStat.innerText =
+"Clicks: "+clicks;
+
+}
+
+clickButton.addEventListener("click",function(){
+
+if(!gameRunning)
+return;
+
+clicks++;
+
+power++;
+
+updateStats();
+
+powerDisplay.innerText =
+"Power: "+power;
+
+updateRank();
+
+updateProgress();
+
+createFloatingText("+1");
+
+clickHistory.push(Date.now());
+
+});
+// ======================================================
+// PART 2
+// Main Game Logic
+// ======================================================
+
+function announce(text){
+
+    message.innerText = text;
+
+    createFloatingText(text);
+
+}
+
+function flashButton(){
+
+    clickButton.style.transform = "scale(1.12)";
+
+    setTimeout(function(){
+
+        clickButton.style.transform = "scale(1)";
+
+    },100);
+
+}
+
+function shakeScreen(){
+
+    document.body.style.transform =
+    "translateX(6px)";
+
+    setTimeout(function(){
+
+        document.body.style.transform =
+        "translateX(-6px)";
+
+    },40);
+
+    setTimeout(function(){
+
+        document.body.style.transform =
+        "translateX(0px)";
+
+    },80);
+
+}
+
+function rainbowMode(){
+
+    let colors = [
+
+        "#ff595e",
+        "#ffca3a",
+        "#8ac926",
+        "#1982c4",
+        "#6a4c93",
+        "#00ffd5",
+        "#ff00cc"
+
+    ];
+
+    let i = 0;
+
+    let interval = setInterval(function(){
+
+        document.body.style.background = colors[i];
+
+        i++;
+
+        if(i>=colors.length){
+
+            i=0;
+
+        }
+
+    },120);
+
+    setTimeout(function(){
+
+        clearInterval(interval);
+
+        document.body.style.background =
+        "linear-gradient(135deg,#1b1b2f,#162447,#1f4068)";
+
+    },4000);
+
+}
+
+function emperorGlow(){
+
+    rankDisplay.style.textShadow =
+    "0 0 30px gold";
+
+    clickButton.style.boxShadow =
+    "0 0 80px yellow";
+
+}
+
+function potatoOverlord(){
+
+    rainbowMode();
+
+    announce("🥔 SUPREME POTATO POWER! 🥔");
+
+    clickButton.innerText =
+    "POTATO";
+
+    for(let i=0;i<40;i++){
+
+        setTimeout(function(){
+
+            createFloatingText("🥔");
+
+        },i*70);
+
+    }
+
+}
+
+function checkSpecialRanks(){
+
+    if(power==25){
+
+        announce("You became a Villager!");
+
+    }
+
+    if(power==75){
+
+        announce("You became a Guard!");
+
+    }
+
+    if(power==150){
+
+        announce("Knight achieved!");
+
+    }
+
+    if(power==300){
+
+        announce("You are now Mayor!");
+
+        shakeScreen();
+
+    }
+
+    if(power==500){
+
+        announce("The people cheer for the Duke!");
+
+    }
+
+    if(power==900){
+
+        announce("👑 Long Live The King!");
+
+        shakeScreen();
+
+    }
+
+    if(power==1500){
+
+        announce("The Emperor has arrived!");
+
+        emperorGlow();
+
+        shakeScreen();
+
+    }
+
+    if(power==2500){
+
+        potatoOverlord();
+
+    }
+
+}
+
+setInterval(function(){
+
+    if(!gameRunning)
+        return;
+
+    checkSpecialRanks();
+
+},100);
+
+
+
+// ======================================================
+// CLICKS PER SECOND
+// ======================================================
+
+setInterval(function(){
+
+    if(!gameRunning)
+        return;
+
+    let now = Date.now();
+
+    clickHistory = clickHistory.filter(function(time){
+
+        return now-time<1000;
+
+    });
+
+    cpsStat.innerText =
+    "Clicks/sec: "+clickHistory.length;
+
+},100);
+
+
+
+// ======================================================
+// RANDOM MOTIVATION
+// ======================================================
+
+const messages = [
+
+"Rule with wisdom!",
+
+"More power!",
+
+"The kingdom believes in you!",
+
+"Click faster!",
+
+"History is watching!",
+
+"The throne awaits!",
+
+"Power is addictive.",
+
+"The peasants applaud.",
+
+"One click closer.",
+
+"Destiny is loading..."
+
+];
+
+setInterval(function(){
+
+    if(!gameRunning)
+        return;
+
+    let random =
+    Math.floor(Math.random()*messages.length);
+
+    message.innerText =
+    messages[random];
+
+},4500);
+
+
+
+// ======================================================
+// TIMER
+// ======================================================
+
+const timerInterval =
+setInterval(function(){
+
+    if(!gameRunning)
+        return;
+
+    timer--;
+
+    timerDisplay.innerText =
+    timer;
+
+    if(timer<=10){
+
+        timerDisplay.style.color =
+        "red";
+
+    }
+
+    if(timer<=5){
+
+        shakeScreen();
+
+    }
+
+    if(timer<=0){
+
+        gameRunning=false;
+
+        clearInterval(timerInterval);
+
+        overthrow();
+
+    }
+
+},1000);
+
+
+
+// ======================================================
+// ENDING
+// ======================================================
+
+function overthrow(){
+
+    message.innerText =
+    "";
+
+    clickButton.disabled = true;
+
+    clickButton.style.opacity=.5;
+
+    createFloatingText("⚔");
+
+    createFloatingText("⚔");
+
+    createFloatingText("⚔");
+
+    let countdown = 5;
+
+    let dramatic = setInterval(function(){
+
+        if(countdown==5){
+
+            rankDisplay.innerText =
+            "The Kingdom Revolts...";
+
+        }
+
+        if(countdown==4){
+
+            rankDisplay.innerText =
+            "Your Guards Have Left.";
+
+        }
+
+        if(countdown==3){
+
+            rankDisplay.innerText =
+            "The Gates Are Open.";
+
+        }
+
+        if(countdown==2){
+
+            rankDisplay.innerText =
+            "The Throne Trembles.";
+
+        }
+
+        if(countdown==1){
+
+            rankDisplay.innerText =
+            "The Crown Falls.";
+
+        }
+
+        countdown--;
+
+        if(countdown<0){
+
+            clearInterval(dramatic);
+
+            overthrowScreen.style.display="flex";
+
+        }
+
+    },800);
+
+}
+
+
+
+// ======================================================
+// BUTTON EFFECTS
+// ======================================================
+
+clickButton.addEventListener("click",function(){
+
+    if(!gameRunning)
+        return;
+
+    flashButton();
+
+    if(clicks%10==0){
+
+        createFloatingText("BONUS!");
+
+    }
+
+    if(clicks%50==0){
+
+        shakeScreen();
+
+        announce("Amazing!");
+
+    }
+
+    if(clicks%100==0){
+
+        announce("Legendary Clicking!");
+
+        for(let i=0;i<15;i++){
+
+            setTimeout(function(){
+
+                createFloatingText("✨");
+
+            },i*50);
+
+        }
+
+    }
+
+});
+
+
+
+// ======================================================
+// FUN BACKGROUND EFFECT
+// ======================================================
+
+setInterval(function(){
+
+    if(!gameRunning)
+        return;
+
+    if(Math.random()<0.30){
+
+        createFloatingText("⭐");
+
+    }
+
+},600);
+
+
+
+// ======================================================
+// MORE WILL CONTINUE IN PART 3
+// ======================================================
